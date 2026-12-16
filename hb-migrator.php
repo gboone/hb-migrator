@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: HB Migrator
- * Plugin URI:  https://github.com/Automattic/hb-migrator
+ * Plugin URI:  https://github.com/gboone/hb-migrator
  * Description: End-to-end multisite migration via REST. Works as source and destination.
  * Version:     2.1.0
  * Requires at least: 6.4
