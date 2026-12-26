@@ -131,6 +131,33 @@ class Test_Destination_Preflight extends WP_UnitTestCase {
 		$this->assertSame( [], $result['conflicts']['media'] );
 	}
 
+	public function test_check_media_looks_on_the_site_matching_the_source_siteurl(): void {
+		$dest_blog_id = self::factory()->blog->create( [
+			'domain' => get_network()->domain,
+			'path'   => \HBMigrator\MultisiteHandler::dest_path_for_siteurl( 'https://media.source.test', get_network()->domain ),
+		] );
+		switch_to_blog( $dest_blog_id );
+		$attachment_id = self::factory()->post->create( [ 'post_type' => 'attachment', 'post_name' => 'shared-photo' ] );
+		restore_current_blog();
+
+		$item   = [ 'blog_id' => 9999, 'siteurl' => 'https://media.source.test', 'post_name' => 'shared-photo' ];
+		$result = ( new PreflightChecker() )->check( [ 'media' => [ $item ] ] );
+
+		$this->assertSame(
+			[ [ 'blog_id' => 9999, 'post_name' => 'shared-photo', 'dest_id' => $attachment_id ] ],
+			$result['conflicts']['media']
+		);
+	}
+
+	public function test_check_media_ignores_source_blog_id_when_no_site_matches(): void {
+		self::factory()->post->create( [ 'post_type' => 'attachment', 'post_name' => 'main-site-photo' ] );
+
+		$item   = [ 'blog_id' => get_current_blog_id(), 'siteurl' => 'https://elsewhere.source.test', 'post_name' => 'main-site-photo' ];
+		$result = ( new PreflightChecker() )->check( [ 'media' => [ $item ] ] );
+
+		$this->assertSame( [], $result['conflicts']['media'] );
+	}
+
 	// -------------------------------------------------------------------------
 	// Endpoint: no Bearer token → permission_callback rejects (401/403).
 	// -------------------------------------------------------------------------

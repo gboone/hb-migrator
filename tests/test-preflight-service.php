@@ -60,6 +60,16 @@ class Test_Preflight_Service extends WP_UnitTestCase {
 		$this->assertSame( [], $result['media'] );
 	}
 
+	public function test_gather_describes_media_without_reading_the_file(): void {
+		self::factory()->attachment->create( [ 'file' => '2024/01/remote-photo.jpg' ] );
+
+		$result = PreflightService::gather( [ get_current_blog_id() ] );
+
+		$this->assertSame( 'remote-photo.jpg', $result['media'][0]['filename'] );
+		$this->assertSame( get_option( 'siteurl' ), $result['media'][0]['siteurl'] );
+		$this->assertArrayNotHasKey( 'filesize', $result['media'][0] );
+	}
+
 	public function test_gather_respects_media_limit_filter(): void {
 		add_filter( 'hbm_preflight_media_limit', fn() => 0 );
 
