@@ -60,7 +60,7 @@ class UserReader {
 
 		// switch_to_blog() only exists on multisite; a single-site source has nothing to switch.
 		if ( is_multisite() ) {
-			switch_to_blog( $blog_id );
+			switch_to_blog( $blog_id ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.switch_to_blog_switch_to_blog -- Only needs the site's saved roles, which WordPress reloads on switch.
 		}
 
 		$caps  = get_user_meta( $user_id, $wpdb->get_blog_prefix( $blog_id ) . 'capabilities', true );

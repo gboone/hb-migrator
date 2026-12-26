@@ -209,7 +209,7 @@ class TermImporter {
 				// add_user_to_blog() replaces any existing role, so call it once and add the rest.
 				add_user_to_blog( $dest_blog_id, $dest_user_id, array_shift( $roles ) );
 
-				switch_to_blog( $dest_blog_id );
+				switch_to_blog( $dest_blog_id ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.switch_to_blog_switch_to_blog -- Only writes this site's user meta; no site plugins or theme needed.
 				$user = new \WP_User( $dest_user_id );
 				foreach ( $roles as $role ) {
 					$user->add_role( $role );
