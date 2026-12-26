@@ -136,7 +136,7 @@ class Test_Destination_Preflight extends WP_UnitTestCase {
 			'domain' => get_network()->domain,
 			'path'   => \HBMigrator\MultisiteHandler::dest_path_for_siteurl( 'https://media.source.test', get_network()->domain ),
 		] );
-		switch_to_blog( $dest_blog_id );
+		switch_to_blog( $dest_blog_id ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.switch_to_blog_switch_to_blog -- Test fixture.
 		$attachment_id = self::factory()->post->create( [ 'post_type' => 'attachment', 'post_name' => 'shared-photo' ] );
 		restore_current_blog();
 

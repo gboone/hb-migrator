@@ -94,7 +94,7 @@ class Test_User_Roles extends WP_UnitTestCase {
 		[ $user, $blogs ] = $this->migrate( [ [ 2, 'editor' ], [ 2, 'manage_options' ] ], false );
 
 		$this->assertSame( [ 'editor' ], $this->roles_on( $user->ID, $blogs[2] ) );
-		switch_to_blog( $blogs[2] );
+		switch_to_blog( $blogs[2] ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.switch_to_blog_switch_to_blog -- Test assertion.
 		$can_manage = user_can( $user->ID, 'manage_options' );
 		restore_current_blog();
 		$this->assertFalse( $can_manage );
@@ -105,7 +105,7 @@ class Test_User_Roles extends WP_UnitTestCase {
 		$user_id = self::factory()->user->create( [ 'user_login' => 'readerroles' ] );
 		add_user_to_blog( $blog_id, $user_id, 'editor' );
 
-		switch_to_blog( $blog_id );
+		switch_to_blog( $blog_id ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.switch_to_blog_switch_to_blog -- Test fixture.
 		$user = new WP_User( $user_id );
 		$user->add_cap( 'manage_thing' );
 		$user->add_cap( 'administrator', false );
