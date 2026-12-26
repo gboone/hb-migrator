@@ -20,6 +20,8 @@ class Plugin {
 		ApiAuth::get_or_create_key();
 
 		add_action( 'rest_api_init', [ $this, 'register_rest_routes' ] );
+		// Late priority: runs after whatever blocked the request (Force Login uses 99).
+		add_filter( 'rest_authentication_errors', [ ApiAuth::class, 'allow_keyed_requests' ], 1000 );
 		// Register AS action hooks directly — we're already on plugins_loaded priority 10,
 		// so we can't re-add to plugins_loaded at an earlier priority.
 		$this->register_action_hooks();
