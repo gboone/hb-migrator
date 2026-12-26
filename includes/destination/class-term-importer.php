@@ -195,11 +195,26 @@ class TermImporter {
 		add_filter( 'pre_wp_mail', $suppress_mail );
 
 		try {
+			$roles_by_user = [];
 			foreach ( $rows as $row ) {
-				$dest_user_id = IdMap::get( IdMap::NETWORK, 'user', (int) $row['source_user_id'] );
-				if ( $dest_user_id ) {
-					add_user_to_blog( $dest_blog_id, $dest_user_id, $row['role'] );
+				$roles_by_user[ (int) $row['source_user_id'] ][] = $row['role'];
+			}
+
+			foreach ( $roles_by_user as $source_user_id => $roles ) {
+				$dest_user_id = IdMap::get( IdMap::NETWORK, 'user', $source_user_id );
+				if ( ! $dest_user_id ) {
+					continue;
 				}
+
+				// add_user_to_blog() replaces any existing role, so call it once and add the rest.
+				add_user_to_blog( $dest_blog_id, $dest_user_id, array_shift( $roles ) );
+
+				switch_to_blog( $dest_blog_id );
+				$user = new \WP_User( $dest_user_id );
+				foreach ( $roles as $role ) {
+					$user->add_role( $role );
+				}
+				restore_current_blog();
 			}
 		} finally {
 			remove_filter( 'pre_wp_mail', $suppress_mail );

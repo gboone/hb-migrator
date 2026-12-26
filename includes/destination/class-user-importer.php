@@ -138,6 +138,11 @@ class UserImporter {
 					$dest_user_id = (int) $new_id;
 					$outcome      = 'created';
 
+					// wp_insert_user() gives the default role on the current (main) site. Remove it,
+					// as wpmu_create_user() does, so the user only joins the sites they came from.
+					delete_user_option( $dest_user_id, 'capabilities' );
+					delete_user_option( $dest_user_id, 'user_level' );
+
 					if ( 'create' === $policy ) {
 						update_user_meta( $dest_user_id, 'hbm_original_email', $u['user_email'] );
 					}
@@ -156,6 +161,11 @@ class UserImporter {
 				// Store per-site roles so TermImporter can assign them after subsite creation
 				// without making additional HTTP requests.
 				foreach ( $u['site_roles'] as $sr ) {
+					// A source on an older plugin version also sends individual and denied
+					// capabilities, which must not be granted here.
+					if ( empty( $u['roles_filtered'] ) && ! wp_roles()->is_role( $sr['role'] ) ) {
+						continue;
+					}
 					UserSiteRoles::store( $migration_id, (int) $u['source_user_id'], (int) $sr['blog_id'], $sr['role'] );
 				}
 
