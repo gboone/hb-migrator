@@ -29,7 +29,8 @@ class PreflightService {
 			switch_to_blog( $blog_id );
 
 			$site_count++;
-			$source_siteurls[] = get_option( 'siteurl' );
+			$siteurl           = get_option( 'siteurl' );
+			$source_siteurls[] = $siteurl;
 
 			// Post count (published).
 			$counts     = wp_count_posts();
@@ -50,12 +51,13 @@ class PreflightService {
 				if ( ! $file ) {
 					continue;
 				}
+				// Don't read the file itself (size, hash): on remote file storage such as
+				// WordPress VIP each read is a network call, enough to time out the request.
 				$media_items[] = [
 					'blog_id'   => $blog_id,
+					'siteurl'   => $siteurl,
 					'post_name' => get_post( (int) $attachment_id )->post_name ?? sanitize_title( basename( $file ) ),
 					'filename'  => basename( $file ),
-					'filesize'  => is_readable( $file ) ? (int) filesize( $file ) : 0,
-					'md5'       => '',
 				];
 			}
 

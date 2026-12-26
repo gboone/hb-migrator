@@ -2,6 +2,8 @@
 
 namespace HBMigrator\Destination;
 
+use HBMigrator\MultisiteHandler;
+
 class PreflightChecker {
 
 	/**
@@ -10,7 +12,8 @@ class PreflightChecker {
 	 * @param array $payload {
 	 *   @type string[] $user_emails  Source user email addresses to check.
 	 *   @type string[] $site_paths   Computed dest_path values for source sites.
-	 *   @type array[]  $media        Each entry: {blog_id, filename, post_name, filesize}.
+	 *   @type array[]  $media        Each entry: {blog_id, siteurl, filename, post_name}.
+	 *                                 blog_id and siteurl describe the source site.
 	 * }
 	 * @return array {conflicts: {users: string[], sites: string[], media: array[]}}
 	 */
@@ -80,17 +83,25 @@ class PreflightChecker {
 			return [];
 		}
 
-		$matched = [];
+		$matched  = [];
+		$dest_ids = []; // source siteurl => destination blog ID (0 if there is none yet).
 
 		foreach ( $media_items as $item ) {
 			$blog_id   = isset( $item['blog_id'] ) ? (int) $item['blog_id'] : 0;
+			$siteurl   = (string) ( $item['siteurl'] ?? '' );
 			$post_name = sanitize_title( (string) ( $item['post_name'] ?? $item['filename'] ?? '' ) );
 
-			if ( ! $blog_id || ! $post_name ) {
+			if ( ! $blog_id || ! $siteurl || ! $post_name ) {
 				continue;
 			}
 
-			$match = $this->find_attachment_by_name( $blog_id, $post_name );
+			// Source blog IDs mean nothing here: find the site this source site would land on.
+			$dest_ids[ $siteurl ] ??= $this->find_dest_blog_id( $siteurl );
+			if ( ! $dest_ids[ $siteurl ] ) {
+				continue;
+			}
+
+			$match = $this->find_attachment_by_name( $dest_ids[ $siteurl ], $post_name );
 			if ( $match ) {
 				$matched[] = [
 					'blog_id'   => $blog_id,
@@ -101,6 +112,23 @@ class PreflightChecker {
 		}
 
 		return $matched;
+	}
+
+	private function find_dest_blog_id( string $siteurl ): int {
+		$network = is_multisite() ? get_network() : null;
+		if ( ! $network ) {
+			return 0;
+		}
+
+		$sites = get_sites( [
+			'domain'     => $network->domain,
+			'path'       => MultisiteHandler::dest_path_for_siteurl( $siteurl, $network->domain ),
+			'network_id' => $network->id,
+			'number'     => 1,
+			'fields'     => 'ids',
+		] );
+
+		return $sites ? (int) $sites[0] : 0;
 	}
 
 	private function find_attachment_by_name( int $blog_id, string $post_name ): int {
